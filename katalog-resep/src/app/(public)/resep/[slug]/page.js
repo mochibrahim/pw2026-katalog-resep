@@ -1,5 +1,6 @@
-
 import Link from "next/link";
+import TombolFavorit from "../../../../components/favorit/TombolFavorit.js";
+import UlasanList from "../../../../components/ulasan/UlasanList.js";
 import { getMealDetail } from "../../../../lib/themealdb/index.js";
 
 export default async function DetailResepPage({ params }) {
@@ -71,6 +72,8 @@ export default async function DetailResepPage({ params }) {
               )}
             </div>
 
+            <TombolFavorit key={`favorit-${meal.idMeal}`} resepId={meal.idMeal} />
+
             <section className="mt-10">
               <h2 className="text-2xl font-bold text-gray-900">
                 Bahan-bahan
@@ -113,6 +116,8 @@ export default async function DetailResepPage({ params }) {
                 </a>
               </section>
             )}
+
+            <UlasanList key={`ulasan-${meal.idMeal}`} resepId={meal.idMeal} />
           </div>
         </div>
       </div>

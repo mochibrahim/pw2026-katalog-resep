@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -24,6 +23,8 @@ export default function AppNavbar() {
         <Link href="/resep">Resep</Link>
         <Link href="/kategori">Kategori</Link>
         <Link href="/tentang">Tentang</Link>
+        <Link href="/favorit">Favorit</Link>
+        <Link href="/profil">Profil</Link>
       </div>
     </nav>
   );
