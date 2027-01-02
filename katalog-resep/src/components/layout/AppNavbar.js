@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -7,8 +8,10 @@ import MenuAkun from "../auth/MenuAkun.js";
 export default function AppNavbar() {
   const pathname = usePathname();
 
-  // Navbar aplikasi tidak ditampilkan di landing page.
-  if (pathname === "/") return null;
+  // Navbar user tidak ditampilkan di halaman admin.
+  if (pathname === "/" || pathname.startsWith("/dashboard")) {
+    return null;
+  }
 
   return (
     <nav className="flex items-center justify-between border-b bg-white px-6 py-5 md:px-10">

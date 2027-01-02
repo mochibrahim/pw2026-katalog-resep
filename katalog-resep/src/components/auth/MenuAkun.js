@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -15,9 +16,11 @@ export default function MenuAkun() {
   }
 
   return (
-    <>
-      {session.user.role === "admin" && <Link href="/dashboard">Dashboard</Link>}
-      <button onClick={keluar} className="cursor-pointer">Logout</button>
-    </>
+    <button
+      onClick={keluar}
+      className="cursor-pointer"
+    >
+      Logout
+    </button>
   );
 }

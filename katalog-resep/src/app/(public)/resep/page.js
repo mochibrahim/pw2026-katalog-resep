@@ -1,40 +1,71 @@
-
 import Link from "next/link";
-import {
-  getMeals,
-  getMealCategories,
-  getMealsByCategory,
-} from "../../../lib/themealdb/index.js";
+import { connection } from "next/server";
+import { getMeals, getMealsByCategory } from "../../../lib/themealdb/index.js";
+import { db } from "../../../lib/prisma.js";
+
+const { Category } = db.orm.public;
 
 export default async function ResepPage({ searchParams }) {
-  const params = await searchParams;
+  await connection();
 
+  const params = await searchParams;
   const keyword = params?.q || "";
   const category = params?.kategori || "";
 
-  // Mengambil resep dan kategori dari TheMealDB
-  const [allMeals, categories] = await Promise.all([
-    category
-      ? getMealsByCategory(category)
-      : getMeals(keyword),
-    getMealCategories(),
-  ]);
+  let kategoriDatabase = [];
+  let resepDatabase = [];
+  let safeMeals = [];
 
-  const safeMeals = Array.isArray(allMeals) ? allMeals : [];
-  const safeCategories = Array.isArray(categories) ? categories : [];
+  try {
+    kategoriDatabase = await Category.where({}).all();
 
-  // Filter pencarian berdasarkan nama makanan
-  const meals = keyword && category
-    ? safeMeals.filter((meal) =>
-        meal.strMeal.toLowerCase().includes(keyword.toLowerCase())
-      )
-    : safeMeals;
+    resepDatabase = await db.orm.public.Recipe
+      .where({})
+      .include("category")
+      .all();
+  } catch (error) {
+    console.error("Gagal mengambil data database:", error);
+  }
+
+  try {
+    safeMeals = category
+      ? await getMealsByCategory(category)
+      : await getMeals(keyword);
+  } catch (error) {
+    console.error("Gagal mengambil resep TheMealDB:", error);
+  }
+
+  const resepAdmin = resepDatabase
+    .filter((item) => {
+      const cocokKategori =
+        !category || item.category?.name === category;
+
+      const cocokKeyword =
+        !keyword ||
+        item.title.toLowerCase().includes(keyword.toLowerCase());
+
+      return cocokKategori && cocokKeyword;
+    })
+    .map((item) => ({
+      idMeal: `db-${item.id}`,
+      strMeal: item.title,
+      strMealThumb: item.imageUrl || "",
+      strCategory: item.category?.name || "",
+    }));
+
+  const resepEksternal = safeMeals.filter((meal) => {
+    const cocokKeyword =
+      !keyword ||
+      meal.strMeal.toLowerCase().includes(keyword.toLowerCase());
+
+    return !category && cocokKeyword;
+  });
+
+  const meals = [...resepAdmin, ...resepEksternal];
 
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <div className="mx-auto max-w-6xl">
-
-        {/* Judul halaman */}
         <div className="mb-10 text-center">
           <h1 className="text-4xl font-bold text-gray-900">
             Jelajahi Resep
@@ -44,12 +75,7 @@ export default async function ResepPage({ searchParams }) {
           </p>
         </div>
 
-        {/* Pencarian dan filter kategori */}
-        <form
-          action="/resep"
-          method="GET"
-          className="mb-10"
-        >
+        <form action="/resep" method="GET" className="mb-10">
           <div className="flex flex-col gap-3 sm:flex-row">
             <input
               type="text"
@@ -58,10 +84,9 @@ export default async function ResepPage({ searchParams }) {
               placeholder="Cari nama makanan..."
               className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-orange-500"
             />
-
             <button
               type="submit"
-              className="rounded-lg bg-orange-600 px-7 py-3 font-semibold text-white transition hover:bg-orange-700"
+              className="rounded-lg bg-orange-600 px-7 py-3 font-semibold text-white hover:bg-orange-700"
             >
               Cari Resep
             </button>
@@ -83,20 +108,16 @@ export default async function ResepPage({ searchParams }) {
                 className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none sm:max-w-sm"
               >
                 <option value="">Semua kategori</option>
-
-                {safeCategories.map((item) => (
-                  <option
-                    key={item.idCategory}
-                    value={item.strCategory}
-                  >
-                    {item.strCategory}
+                {kategoriDatabase.map((item) => (
+                  <option key={item.id} value={item.name}>
+                    {item.name}
                   </option>
                 ))}
               </select>
 
               <button
                 type="submit"
-                className="rounded-lg bg-gray-800 px-6 py-3 font-medium text-white transition hover:bg-gray-700"
+                className="rounded-lg bg-gray-800 px-6 py-3 font-medium text-white hover:bg-gray-700"
               >
                 Terapkan
               </button>
@@ -104,7 +125,6 @@ export default async function ResepPage({ searchParams }) {
           </div>
         </form>
 
-        {/* Informasi jumlah resep */}
         <div className="mb-6">
           <h2 className="text-xl font-bold text-gray-800">
             Daftar Resep
@@ -114,7 +134,6 @@ export default async function ResepPage({ searchParams }) {
           </p>
         </div>
 
-        {/* Daftar kartu resep */}
         {meals.length === 0 ? (
           <div className="rounded-xl bg-white py-16 text-center shadow-sm">
             <h3 className="text-lg font-semibold text-gray-800">
@@ -123,7 +142,6 @@ export default async function ResepPage({ searchParams }) {
             <p className="mt-2 text-gray-500">
               Coba gunakan kata kunci atau kategori lainnya.
             </p>
-
             <Link
               href="/resep"
               className="mt-5 inline-block font-semibold text-orange-600 hover:text-orange-700"
@@ -140,18 +158,26 @@ export default async function ResepPage({ searchParams }) {
                 className="group overflow-hidden rounded-xl bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="overflow-hidden">
-                  <img
-                    src={meal.strMealThumb}
-                    alt={meal.strMeal}
-                    className="h-52 w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
+                  {meal.strMealThumb ? (
+                    <img
+                      src={meal.strMealThumb}
+                      alt={meal.strMeal}
+                      className="h-52 w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-52 items-center justify-center bg-orange-50">
+                      Tidak ada gambar
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-5">
                   <h3 className="line-clamp-2 font-bold text-gray-900">
                     {meal.strMeal}
                   </h3>
-
+                  <p className="mt-2 text-sm text-gray-500">
+                    {meal.strCategory}
+                  </p>
                   <p className="mt-3 font-semibold text-orange-600">
                     Lihat Detail Resep →
                   </p>

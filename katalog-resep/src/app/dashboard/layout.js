@@ -1,11 +1,17 @@
+
 import { Suspense } from "react";
 import { requireAdmin } from "../../lib/pengguna/sesi.js";
+import AdminNavbar from "../../components/dashboard/AdminNavbar.js";
 
-// Semua halaman /dashboard hanya untuk admin.
-// Server action / API admin tetap wajib memanggil requireAdmin() atau cek role.
 async function HanyaAdmin({ children }) {
   await requireAdmin();
-  return children;
+
+  return (
+    <>
+      <AdminNavbar />
+      {children}
+    </>
+  );
 }
 
 export default function DashboardLayout({ children }) {
