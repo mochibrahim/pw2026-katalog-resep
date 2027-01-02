@@ -1,90 +1,60 @@
-// SEMENTARA: data disimpan di memori dan hilang saat server dimatikan.
-// Ganti isi fungsi-fungsi ini dengan query Prisma setelah skema Anggota 1 siap.
 // Semua perubahan data selalu dibatasi oleh userId pemiliknya.
-const store = (globalThis.__dataPengguna ??= {
-  profil: new Map(),
-  favorit: [],
-  ulasan: [],
-});
+import { db } from "../prisma.js";
 
-export async function getProfil(userId) {
-  return (
-    store.profil.get(userId) ?? {
-      id: userId,
-      email: `${userId}@contoh.test`,
-      name: userId === "demo1" ? "Pengguna Demo 1" : "Pengguna Demo 2",
-      username: userId,
-    }
-  );
-}
+const { User, Favorite, Review } = db.orm.public;
 
 export async function updateProfil(userId, { name, username }) {
-  const profil = { ...(await getProfil(userId)), name, username };
-  store.profil.set(userId, profil);
-  return profil;
+  const user = await User.where({ id: userId }).updateFirst({
+    name,
+    username,
+    updatedAt: new Date(),
+  });
+  return { id: user.id, email: user.email, name: user.name, username: user.username };
 }
 
 export async function listFavorit(userId) {
-  return store.favorit.filter((f) => f.userId === userId);
+  return Favorite.where({ userId }).orderBy((f) => f.createdAt.desc()).all();
 }
 
 export async function addFavorit(userId, { resepId, nama, gambar }) {
-  const ada = store.favorit.find(
-    (f) => f.userId === userId && f.resepId === resepId
-  );
-  if (ada) return ada;
-
-  const favorit = { userId, resepId, nama, gambar };
-  store.favorit.push(favorit);
-  return favorit;
+  const ada = await Favorite.where({ userId, resepId }).first();
+  return ada ?? Favorite.create({ userId, resepId, nama, gambar });
 }
 
 export async function removeFavorit(userId, resepId) {
-  const index = store.favorit.findIndex(
-    (f) => f.userId === userId && f.resepId === resepId
-  );
-  if (index === -1) return false;
-  store.favorit.splice(index, 1);
-  return true;
+  return Boolean(await Favorite.where({ userId, resepId }).deleteFirst());
 }
 
 export async function listUlasan(resepId) {
-  const hasil = store.ulasan.filter((u) => u.resepId === resepId);
+  const hasil = await Review.where({ resepId })
+    .include("user")
+    .orderBy((r) => r.createdAt.desc())
+    .all();
 
-  return Promise.all(
-    hasil.map(async (u) => ({ ...u, nama: (await getProfil(u.userId)).name }))
-  );
+  return [...hasil].map(({ user, ...ulasan }) => ({ ...ulasan, nama: user.name }));
 }
 
 export async function findUlasan(id) {
-  return store.ulasan.find((u) => u.id === id) ?? null;
+  return Review.where({ id }).first();
 }
 
 // Satu pengguna hanya boleh punya satu ulasan per resep.
 export async function createUlasan(userId, { resepId, rating, komentar }) {
-  if (store.ulasan.some((u) => u.userId === userId && u.resepId === resepId)) {
-    return null;
-  }
+  if (await Review.where({ userId, resepId }).first()) return null;
 
-  const ulasan = {
+  return Review.create({
     id: crypto.randomUUID(),
     userId,
     resepId,
     rating,
     komentar,
-    createdAt: new Date().toISOString(),
-  };
-  store.ulasan.unshift(ulasan);
-  return ulasan;
+  });
 }
 
 export async function updateUlasan(id, { rating, komentar }) {
-  const ulasan = await findUlasan(id);
-  if (ulasan) Object.assign(ulasan, { rating, komentar });
-  return ulasan;
+  return Review.where({ id }).updateFirst({ rating, komentar });
 }
 
 export async function deleteUlasan(id) {
-  const index = store.ulasan.findIndex((u) => u.id === id);
-  if (index !== -1) store.ulasan.splice(index, 1);
+  await Review.where({ id }).deleteFirst();
 }

@@ -1,26 +1,151 @@
 // use prisma-8
 
 capabilities {
-  +postgres18
+  +postgres15
   +postgresDriver
 }
 
+// ===== Tabel Better Auth (nama tabel dan kolom mengikuti Better Auth) =====
+
 model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id            String     @id
+  name          String
+  email         String     @unique
+  emailVerified Boolean    @default(false)
+  image         String?
+  username      String?
+  role          String     @default("user")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @default(now())
+  sessions      Session[]
+  accounts      Account[]
+  favorites     Favorite[]
+  reviews       Review[]
+  recipes       Recipe[]
+
+  @@map("user")
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now())
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ===== Model utama aplikasi =====
+
+model Category {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  slug    String   @unique
+  recipes Recipe[]
+
+  @@map("category")
+}
+
+model Recipe {
+  id           Int                @id @default(autoincrement())
+  title        String
+  slug         String             @unique
+  description  String?
+  instructions String
+  imageUrl     String?
+  categoryId   Int
+  category     Category           @relation(fields: [categoryId], references: [id])
+  authorId     String?
+  author       User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  ingredients  RecipeIngredient[]
+  createdAt    DateTime           @default(now())
+
+  @@index([categoryId])
+  @@index([authorId])
+  @@map("recipe")
+}
+
+model Ingredient {
+  id      Int                @id @default(autoincrement())
+  name    String             @unique
+  recipes RecipeIngredient[]
+
+  @@map("ingredient")
+}
+
+// Relasi many-to-many antara Recipe dan Ingredient
+model RecipeIngredient {
+  recipeId     Int
+  ingredientId Int
+  quantity     String
+  recipe       Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@id([recipeId, ingredientId])
+  @@map("recipe_ingredient")
+}
+
+// resepId = ID resep dari TheMealDB
+model Favorite {
+  userId    String
+  resepId   String
+  nama      String
+  gambar    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, resepId])
+  @@map("favorite")
+}
+
+model Review {
+  id        String   @id
+  userId    String
+  resepId   String
+  rating    Int
+  komentar  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resepId])
+  @@index([resepId])
+  @@map("review")
 }
