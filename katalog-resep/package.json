@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON prisma/seed.js"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
@@ -16,6 +17,7 @@
     "@prisma/orm-target-postgres": "^8.0.1",
     "@prisma/orm-toolchain": "^8.0.1",
     "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.32",
     "dotenv": "^18.0.10",
     "next": "16.5.3",
     "pg": "^8.23.1",
@@ -29,6 +31,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "prisma": "^8.0.1",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "4.3.3",
+    "typescript": "7.1.2"
   }
 }

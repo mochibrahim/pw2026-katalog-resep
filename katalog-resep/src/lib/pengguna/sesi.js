@@ -1,15 +1,16 @@
-// SEMENTARA: ganti isi getCurrentUser() dengan sesi Better Auth (Anggota 1).
-// Fungsi ini hanya aktif saat "npm run dev"; di production selalu null.
-import { cookies } from "next/headers";
-import { getProfil } from "./data.js";
-
-export const AKUN_DEMO = ["demo1", "demo2"];
-export const COOKIE_DEMO = "dev_user";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "../auth.js";
 
 export async function getCurrentUser() {
-  const cookieStore = await cookies();
-  if (process.env.NODE_ENV !== "development") return null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  return session?.user ?? null;
+}
 
-  const id = cookieStore.get(COOKIE_DEMO)?.value;
-  return AKUN_DEMO.includes(id) ? getProfil(id) : null;
+// Untuk halaman admin
+export async function requireAdmin() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "admin") redirect("/");
+  return user;
 }

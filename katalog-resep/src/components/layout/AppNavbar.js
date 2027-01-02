@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import MenuAkun from "../auth/MenuAkun.js";
 
 export default function AppNavbar() {
   const pathname = usePathname();
@@ -25,6 +26,7 @@ export default function AppNavbar() {
         <Link href="/tentang">Tentang</Link>
         <Link href="/favorit">Favorit</Link>
         <Link href="/profil">Profil</Link>
+        <MenuAkun />
       </div>
     </nav>
   );
